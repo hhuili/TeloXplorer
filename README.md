@@ -4,7 +4,7 @@
 
 
 <p align="center">
-  <a href="https://anaconda.org/huihui_li/teloxplorer"><img src="https://img.shields.io/conda/vn/huihui_li/teloxplorer.svg" alt="Conda Version"></a>
+  <a href="https://anaconda.org/bioconda/teloxplorer"><img src="https://img.shields.io/conda/vn/bioconda/teloxplorer.svg" alt="Conda Version"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPLv3-blue.svg" alt="License"></a>
 </p>
 
@@ -24,17 +24,11 @@ TeloXplorer (`telox`) is a modular framework for chromosome-end-resolved telomer
 
 ## Installation
 
-Install the current release from the `huihui_li` channel. Bioconda and
-conda-forge provide the remaining runtime dependencies:
+Install the current release from Bioconda:
 
 ```bash
-conda install -c huihui_li -c bioconda -c conda-forge teloxplorer=0.5.0
+conda install -c conda-forge -c bioconda teloxplorer
 ```
-
-> [!NOTE]
->
-> Version 0.5.0 uses `pyabpoa` from the `huihui_li` channel. Migration to the
-> `telox-pyabpoa` package on Bioconda is pending review of its recipe.
 
 **Dependencies:** [minimap2](https://github.com/lh3/minimap2), [samtools](https://github.com/samtools/samtools), [seqtk](https://github.com/lh3/seqtk).
 

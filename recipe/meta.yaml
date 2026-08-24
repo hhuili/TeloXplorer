@@ -11,7 +11,7 @@ source:
   path: ..
 
 build:
-  number: 1
+  number: 2
   skip: True  # [win]
   entry_points:
     - telox = telox.cli:app
@@ -21,9 +21,6 @@ requirements:
     - {{ compiler('cxx') }}
     - cmake
     - make
-    - zlib
-    - llvm-openmp  # [osx]
-    - libgomp      # [linux]
 
   host:
     - cmake
@@ -33,6 +30,7 @@ requirements:
     - pybind11
     - zlib
     - re2
+    - llvm-openmp  # [osx]
 
   run:
     - python >=3.10,<3.14
@@ -44,7 +42,7 @@ requirements:
     - scipy
     - hdbscan
     - matplotlib-base
-    - pyabpoa ==1.5.6.post1
+    - telox-pyabpoa ==1.5.6.post1
     - natsort >=8.0.0
     - polyleven
     - typer >=0.16.0
@@ -52,18 +50,20 @@ requirements:
     - minimap2
     - samtools
     - seqtk
-    - re2
 
 test:
   imports:
     - telox
     - telox.bloom_core
+    - telox.motiflev
+    - telox.telohmm
+    - telox.telox_tvr
   commands:
     - telox --version
     - telox --help
-
     - telogrep --help
     - command -v minimap2
+    - python -c "import telox.telox_tvr as t; assert t.pyabpoa.__name__ == 'telox_pyabpoa'"
 
 about:
   home: https://github.com/hhuili/TeloXplorer

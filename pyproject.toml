@@ -7,7 +7,7 @@ name = "teloxplorer"
 version = "0.5.0"
 description = "Chromosome-end-resolved telomere analysis using long-read sequencing data (ONT and PacBio)."
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.10,<3.14"
 authors = [
     {name = "Huihui Li", email = "hhui.li@outlook.com"}
 ]
@@ -20,7 +20,7 @@ dependencies = [
     "scipy",
     "hdbscan",
     "matplotlib",
-    "pyabpoa==1.5.6.post1",
+    "telox-pyabpoa==1.5.6.post1",
     "natsort",
     "polyleven",
     "typer>=0.16.0"
