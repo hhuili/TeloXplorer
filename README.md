@@ -29,7 +29,7 @@ The Bioconda recipe is currently under review in
 Until it is merged, install TeloXplorer v0.5.0 from the author's channel:
 
 ```bash
-conda install -c huihui_li -c bioconda -c conda-forge teloxplorer=0.5.0
+conda install -c hhuili -c bioconda -c conda-forge teloxplorer=0.5.0
 ```
 
 **Dependencies:** [minimap2](https://github.com/lh3/minimap2), [samtools](https://github.com/samtools/samtools), [seqtk](https://github.com/lh3/seqtk).
