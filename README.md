@@ -22,6 +22,10 @@ TeloXplorer (`telox`) is a modular framework for chromosome-end-resolved telomer
 * **Flexible species support:** Provides presets for human, mouse, yeast, and *Arabidopsis* telomeres and accepts user-defined telomere motifs.
 * **Visualization:** Generates publication-quality figures for telomere length distributions, single-molecule TVR architectures, TVR haplotypes, and methylation profiles.
 
+## Citation
+
+Huihui Li, Congying Chen, Ludong Yang, Zepu Miao, Yan Shuai, Wenjing Bao, Human Pangenome Reference Consortium, and Jia-Xing Yue. (2026). *Multidimensional telomere diversity and inheritance at individual and population scales*. bioRxiv. https://doi.org/10.64898/2026.08.19.745664
+
 ## Installation
 
 The Bioconda recipe is currently under review in
@@ -421,10 +425,6 @@ telox plot-methyl \
 Each arm is written to `<prefix>.<arm>-arm.methyl_plot.<format>`.
 
 <img src="examples/HG002.p-arm.methyl_plot.png" width="80%">
-
-## Citation
-
-Citation information will be added upon publication.
 
 ## License
 
