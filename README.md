@@ -4,7 +4,9 @@
 
 
 <p align="center">
-  <a href="https://anaconda.org/bioconda/teloxplorer"><img src="https://img.shields.io/conda/vn/bioconda/teloxplorer.svg" alt="Conda Version"></a>
+  <a href="https://anaconda.org/channels/bioconda/packages/teloxplorer/overview"><img src="https://img.shields.io/conda/vn/bioconda/teloxplorer.svg?color=brightgreen" alt="Bioconda version"></a>
+  <a href="https://anaconda.org/channels/bioconda/packages/teloxplorer/overview"><img src="https://img.shields.io/conda/dn/bioconda/teloxplorer.svg" alt="Bioconda downloads"></a>
+  <a href="https://anaconda.org/channels/bioconda/packages/teloxplorer/files"><img src="https://img.shields.io/conda/pn/bioconda/teloxplorer.svg" alt="Bioconda platforms"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPLv3-blue.svg" alt="License"></a>
 </p>
 
@@ -28,15 +30,17 @@ Huihui Li, Congying Chen, Ludong Yang, Zepu Miao, Yan Shuai, Wenjing Bao, Human 
 
 ## Installation
 
-The Bioconda recipe is currently under review in
-[bioconda-recipes#68434](https://github.com/bioconda/bioconda-recipes/pull/68434).
-Until it is merged, install TeloXplorer v0.5.0 from the author's channel:
+Install via [Bioconda](https://bioconda.github.io/#with-conda):
 
-```bash
-conda install -c hhuili -c bioconda -c conda-forge teloxplorer=0.5.0
+```shell
+conda install bioconda::teloxplorer
 ```
 
-**Dependencies:** [minimap2](https://github.com/lh3/minimap2), [samtools](https://github.com/samtools/samtools), [seqtk](https://github.com/lh3/seqtk).
+For **macOS ARM64 (Apple Silicon)**, use the `hhuili` channel until [polyleven ARM64 support](https://github.com/conda-forge/polyleven-feedstock/pull/24) is merged and released:
+
+```shell
+conda install -c hhuili -c bioconda -c conda-forge teloxplorer
+```
 
 ## Quick Start
 
