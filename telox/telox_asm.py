@@ -8,7 +8,7 @@ from dataclasses import dataclass
 
 from . import telox_utils
 from . import logger as log_utils
-from .telox_length import process_chunk
+from .telox_length import process_chunk, write_telseq_record
 
 @dataclass(frozen=True)
 class AlnRecord:
@@ -73,6 +73,8 @@ class AsmOutputRecord(NamedTuple):
     tel_arm: str
     tel_length: str
     tel_boundary: str
+    tel_start: Optional[int]
+    tel_end: Optional[int]
 
 def parse_assembly_file(asm_file, chrom_sizes, tolerance=10):
 
@@ -183,56 +185,31 @@ def select_valid_telomeres(bloom_data, aln_data, min_tel_length, min_anchor_len)
         total_read_len = aln_record.query_len
         mapping_arm = aln_record.mapping_arm
 
-        arm_status = {}
+        valid_arms = {}
+        raw_lengths = {}
         for arm in ["L", "R"]:
             tel_rec = bloom_data[arm].get(read_name)
-            info = {
-                'has_tel': False,
-                'len': 0, 
-                'start': 0,
-                'end': 0,
-                'raw_len': 0
-            }
-
+            raw_lengths[arm] = tel_rec.classification if tel_rec else 0
             if tel_rec and tel_rec.classification == "valid-TEL":
-
+                raw_lengths[arm] = tel_rec.tel_len
                 current_subtel_len = total_read_len - (tel_rec.tel_len + tel_rec.initial_offset)
-                is_valid_len = (tel_rec.tel_len >= min_tel_length and current_subtel_len >= min_anchor_len)
+                if tel_rec.tel_len >= min_tel_length and current_subtel_len >= min_anchor_len:
+                    valid_arms[arm] = tel_rec
 
-                if is_valid_len:
-                    info['has_tel'] = True
-                    info['len'] = tel_rec.tel_len + tel_rec.initial_offset
-                    info['start'] = tel_rec.tel_start
-                    info['end'] = tel_rec.tel_end
-
-                info['raw_len'] = tel_rec.tel_len
-
-            elif tel_rec:
-                info['raw_len'] = tel_rec.classification
-
-            arm_status[arm] = info
-
-        has_tel_l = arm_status["L"]['has_tel']
-        has_tel_r = arm_status["R"]['has_tel']
-
-        telomere_type, winning_arm = classify_asm_telomere(has_tel_l, has_tel_r, mapping_arm)
-
-        winning_length = 0
-        if winning_arm == "L":
-            winning_length = arm_status["L"]['len']
-        elif winning_arm == "R":
-            winning_length = arm_status["R"]['len']
-        else:
-            # failed case: show raw lengths for debug
-            winning_length = f"{arm_status['L']['raw_len']},{arm_status['R']['raw_len']}"
-
+        telomere_type, winning_arm = classify_asm_telomere("L" in valid_arms, "R" in valid_arms, mapping_arm)
+        tel_start = tel_end = None
         tel_boundary = "NA"
-        if telomere_type == "passed":
-            ref_start = aln_record.ref_start
-            if winning_arm == "L":
-                tel_boundary = ref_start + arm_status["L"]['end'] - 1
-            elif winning_arm == "R":
-                tel_boundary = ref_start + arm_status["R"]['start']
+        # Assembly length runs from the first resolved terminal base to the T-S boundary.
+        if winning_arm == "L":
+            tel_start = total_read_len - len(aln_record.query_seq.lstrip("N"))
+            tel_end = valid_arms["L"].tel_end
+            tel_boundary = aln_record.ref_start + tel_end - 1
+        elif winning_arm == "R":
+            tel_start = valid_arms["R"].tel_start
+            tel_end = len(aln_record.query_seq.rstrip("N"))
+            tel_boundary = aln_record.ref_start + tel_start
+
+        winning_length = tel_end - tel_start if telomere_type == "passed" else f"{raw_lengths['L']},{raw_lengths['R']}"
 
         final_tel_record = AsmOutputRecord(
             query_name=read_name,
@@ -240,7 +217,9 @@ def select_valid_telomeres(bloom_data, aln_data, min_tel_length, min_anchor_len)
             chrom=aln_record.ref_name,
             tel_arm=winning_arm if winning_arm != "none" else "L,R",
             tel_length=str(winning_length),
-            tel_boundary=str(tel_boundary)
+            tel_boundary=str(tel_boundary),
+            tel_start=tel_start,
+            tel_end=tel_end,
         )
 
         target_dict = {
@@ -271,18 +250,13 @@ def write_tel_length(tel_record_data, output, use_pq_arms=False):
                 rec.tel_boundary
             ])
 
-def write_tel_seq(winning_telomeres, bloom_data, output, use_pq_arms=False):
+def write_tel_seq(winning_telomeres, aln_data, output, use_pq_arms=False):
     with open(output, 'w') as f_out:
         for read_name, rec in winning_telomeres.items():
-            tel_rec = bloom_data.get(rec.tel_arm, {}).get(read_name)
-            if not tel_rec:
-                logging.warning(f"Sequence missing for {read_name} in {rec.tel_arm}")
-                continue
-            tel_seq = tel_rec.tel_seq
-
-            display_arm = rec.tel_arm.replace('L', 'p').replace('R', 'q') if use_pq_arms else rec.tel_arm
-            header = f">{rec.query_name}|{rec.chrom}|{display_arm}|{rec.tel_length}"
-            f_out.write(f"{header}\n{tel_seq}\n")
+            aln = aln_data[read_name]
+            tel_seq = aln.query_seq[rec.tel_start:rec.tel_end]
+            write_telseq_record(f_out, read_name, rec.chrom, rec.tel_arm, rec.tel_start,
+                                rec.tel_end, aln.strand, tel_seq, {}, use_pq_arms)
 
 def mask_assembly_fasta(input_fasta: Union[str, Path], output_fasta: Union[str, Path], passed_telomeres: dict):
 
@@ -291,9 +265,9 @@ def mask_assembly_fasta(input_fasta: Union[str, Path], output_fasta: Union[str, 
         chrom = rec.chrom
         if chrom not in mask_coords:
             mask_coords[chrom] = {'L_end': -1, 'R_start': float('inf')}
-        
+
         if rec.tel_boundary != "NA":
-            boundary = int(rec.tel_boundary)
+            boundary = int(rec.tel_boundary) - 1
             if rec.tel_arm == 'L':
                 mask_coords[chrom]['L_end'] = boundary
             elif rec.tel_arm == 'R':
@@ -420,7 +394,7 @@ def estimate_asm_length(
         write_tel_length(winning_telomeres[tel_type], str(output_telomere_length), config.use_pq_arms)
 
         if tel_type in ['passed']:
-            write_tel_seq(winning_telomeres[tel_type], bloom_data, str(output_telomere_seq), config.use_pq_arms)
+            write_tel_seq(winning_telomeres[tel_type], aln_data, str(output_telomere_seq), config.use_pq_arms)
 
     logger.info(f"Final arms: " + ", ".join(details))
 

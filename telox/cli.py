@@ -14,7 +14,6 @@ from pathlib import Path
 from typing import Optional, Annotated, Literal
 from dataclasses import fields, is_dataclass
 import typer
-import click
 
 from . import __version__
 from . import logger as log_utils
@@ -41,28 +40,20 @@ def version_callback(value: bool):
         typer.echo(f"teloxplorer v{__version__}")
         raise typer.Exit()
 
-class BpSizeType(click.ParamType):
-    name = "size"
-    def convert(self, value, param, ctx):
-        if value is None: return None
-        if isinstance(value, int): return value
+def parse_bp_size(value: str | int | None) -> int | None:
+    if value is None or isinstance(value, int):
+        return value
 
-        size_str = str(value).strip().upper()
-        match = re.match(r'^([0-9\.]+)\s*(K|KB|M|MB|G|GB|B|BP)?$', size_str)
-        if not match:
-            self.fail(f"Invalid size format: '{value}'. Expected format like '500k' or '0.5M'.", param, ctx)
+    match = re.fullmatch(
+        r"([0-9]+(?:\.[0-9]*)?|\.[0-9]+)\s*(BP|B|KB?|MB?|GB?)?",
+        value.strip().upper(),
+    )
+    if not match:
+        raise ValueError(f"Invalid size format: '{value}'. Expected format like '500k' or '0.5M'.")
 
-        number_part = float(match.group(1))
-        unit_part = match.group(2) or ""
-
-        if unit_part.startswith('K'): multiplier = 10**3
-        elif unit_part.startswith('M'): multiplier = 10**6
-        elif unit_part.startswith('G'): multiplier = 10**9
-        else: multiplier = 1
-
-        return int(number_part * multiplier)
-
-BP_SIZE = BpSizeType()
+    number, unit = match.groups()
+    multiplier = {"K": 10**3, "M": 10**6, "G": 10**9}.get((unit or "")[:1], 1)
+    return int(float(number) * multiplier)
 
 
 def parse_haplotype_filter(value: Optional[str]):
@@ -108,7 +99,7 @@ MinMAPQOpt = Annotated[int, typer.Option("--min-mapq", "-q", metavar="INT", help
 
 # --- Length Options ---
 AlignedBAMOpt = Annotated[Path, typer.Option("--bam", "-b", metavar="FILE", help="Input aligned BAM file", rich_help_panel="General")]
-TerminalRangeOpt = Annotated[Optional[int], typer.Option("--terminal-range", "-T", click_type=BP_SIZE, metavar="SIZE", help="[Preset] Terminal-region span from each chromosome end; accepts bp suffixes (e.g. 500k)", rich_help_panel="Length")]
+TerminalRangeOpt = Annotated[Optional[int], typer.Option("--terminal-range", "-T", parser=parse_bp_size, metavar="SIZE", help="[Preset] Terminal-region span from each chromosome end; accepts bp suffixes (e.g. 500k)", rich_help_panel="Length")]
 MinReadLenOpt = Annotated[int, typer.Option("--min-read-len", metavar="INT", help="Minimum read length (bp)", rich_help_panel="Length")]
 BaselineDensityOpt = Annotated[Optional[float], typer.Option("--baseline-density", "-d", metavar="FLOAT", help="[Preset] Minimum telomeric-motif density used to classify a segment", rich_help_panel="Length")]
 FuzzyMismatchOpt = Annotated[Optional[int], typer.Option("--fuzzy-mismatch", metavar="INT", help="[Preset] Maximum mismatches per motif for fuzzy density", rich_help_panel="Length")]
@@ -123,11 +114,11 @@ PlotLengthOpt = Annotated[bool, typer.Option("--plot-length", help="Enable telom
 
 # --- ASM Options ---
 ASMOpt = Annotated[Path, typer.Option("--assembly", "-a", metavar="FILE", help="Input assembly FASTA", rich_help_panel="General")]
-TerminalLengthOpt = Annotated[Optional[int], typer.Option("--terminal-length", click_type=BP_SIZE, metavar="SIZE", help="[Preset] Sequence span extracted from each chromosome end; accepts bp suffixes (e.g. 500k)", rich_help_panel="General")]
+TerminalLengthOpt = Annotated[Optional[int], typer.Option("--terminal-length", parser=parse_bp_size, metavar="SIZE", help="[Preset] Sequence span extracted from each chromosome end; accepts bp suffixes (e.g. 500k)", rich_help_panel="General")]
 MaskedFastaOpt = Annotated[Optional[Path], typer.Option("--masked-fasta", metavar="FILE", help="Output assembly FASTA with masked telomeric regions", rich_help_panel="General")]
 
 # --- TVR Options ---
-TelSeqOpt = Annotated[Path, typer.Option("--telseq", "-i", metavar="FILE", help="Input telomere sequence fasta (telox-length output)", rich_help_panel="General")]
+TelSeqOpt = Annotated[Path, typer.Option("--telseq", "-i", metavar="FILE", help="Input eight-field telomere FASTA", rich_help_panel="General")]
 KmersOpt = Annotated[Optional[str], typer.Option("--kmers", "-k", metavar="STR", help="[Preset] Comma-separated k-mer lengths for TVR decomposition", rich_help_panel="TVR")]
 MinClusterSizeOpt = Annotated[Optional[int], typer.Option("--min-cluster-size", metavar="INT", help="[Preset] Minimum reads required for a valid cluster", rich_help_panel="TVR")]
 ClusterEpsilonOpt = Annotated[Optional[float], typer.Option("--cluster-epsilon", metavar="FLOAT", help="[Preset] Distance threshold for HDBSCAN sub-cluster merging", rich_help_panel="TVR")]
@@ -135,7 +126,7 @@ MaxDepthOpt = Annotated[int, typer.Option("--max-depth", metavar="INT", help="Ma
 IsAsmOpt = Annotated[bool, typer.Option("--assembly-mode", help="Accept assembly-derived haplotypes", rich_help_panel="TVR")]
 
 # --- Methyl Options ---
-SubtelExtensionOpt = Annotated[int, typer.Option("--subtel-extension", "-e", click_type=BP_SIZE, metavar="SIZE", help="Distance extending inward into subtelomere, accepts bp suffixes (e.g., 10k)", rich_help_panel="Methyl", show_default="10k")]
+SubtelExtensionOpt = Annotated[int, typer.Option("--subtel-extension", "-e", parser=parse_bp_size, metavar="SIZE", help="Distance extending inward into subtelomere, accepts bp suffixes (e.g., 10k)", rich_help_panel="Methyl", show_default="10k")]
 CThresholdOpt = Annotated[float, typer.Option("--c-threshold", metavar="FLOAT", help="Minimum probability for unmodified Cytosine", rich_help_panel="Methyl")]
 ModMThresholdOpt = Annotated[float, typer.Option("--mod-m-threshold", metavar="FLOAT", help="Minimum probability for 5mC (m)", rich_help_panel="Methyl")]
 ModHThresholdOpt = Annotated[float, typer.Option("--mod-h-threshold", metavar="FLOAT", help="Minimum probability for 5hmC (h)", rich_help_panel="Methyl")]
@@ -538,6 +529,8 @@ def asm(
     bloom_pwidth: BloomPwidthOpt = None,
     bloom_ydis: BloomYdisOpt = None,
     masked_assembly: MaskedFastaOpt = None,
+    tvr: Annotated[bool, typer.Option("--tvr/--no-tvr", help="Profile TVRs in passed assembly arms", rich_help_panel="TVR")] = False,
+    threads: ThreadsOpt = 4,
     outdir: OutDirOpt = Path("."),
     prefix: PrefixOpt = "telox",
     debug: DebugOpt = False,
@@ -547,11 +540,21 @@ def asm(
     initialize_env(ctx, outdir, prefix, debug)
     from . import telox_asm
 
-    logger = log_utils.init_logger(outdir, prefix, debug, False, total_steps=1, version=__version__, start_step=1)
+    logger = log_utils.init_logger(outdir, prefix, debug, False, total_steps=2 if tvr else 1, version=__version__, start_step=1)
     asm_config = build_config(telox_asm.AsmConfig, preset, ctx)
 
     logger.log_header(cmd_args=sys.argv, input_file=assembly, preset_name=preset, motif=asm_config.motif)
-    telox_asm.estimate_asm_length(assembly_input=assembly, outdir=outdir, prefix=prefix, config=asm_config, masked_assembly=str(masked_assembly) if masked_assembly else None)
+    logger.start_step("Estimate assembly telomere lengths")
+    telox_asm.estimate_asm_length(assembly_input=assembly, outdir=outdir, prefix=prefix, config=asm_config, masked_assembly=masked_assembly, logger=logger)
+    logger.end_step()
+    if tvr:
+        from . import telox_tvr
+
+        logger.start_step("Profile assembly TVRs")
+        tvr_config = telox_tvr.TVRConfig.from_params(preset_name=preset, motif=asm_config.motif, is_asm=True, debug=debug)
+        telox_tvr.find_tvr(telseq=outdir / f"{prefix}.passed_arm.seq.fasta", outdir=outdir,
+                           prefix=f"{prefix}.passed_arm", config=tvr_config, threads=threads, logger=logger)
+        logger.end_step()
     logger.finish()
 
 

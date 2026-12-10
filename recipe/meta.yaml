@@ -1,7 +1,7 @@
 # teloxplorer/meta.yaml
 
 {% set name = "teloxplorer" %}
-{% set version = "0.5.0" %}
+{% set version = "0.5.1" %}
 
 package:
   name: {{ name }}
@@ -12,7 +12,7 @@ source:
 
 build:
   number: 0
-  skip: True  # [win]
+  skip: True  # [win or py < 310 or py >= 314]
   entry_points:
     - telox = telox.cli:app
 
@@ -24,7 +24,7 @@ requirements:
 
   host:
     - cmake
-    - python >=3.10,<3.14
+    - python
     - pip
     - scikit-build-core
     - pybind11
@@ -33,8 +33,7 @@ requirements:
     - llvm-openmp  # [osx]
 
   run:
-    - python >=3.10,<3.14
-    - click >=8.0
+    - python
     - numpy
     - pandas
     - pysam >=0.19.1
@@ -45,7 +44,7 @@ requirements:
     - telox-pyabpoa ==1.5.6.post1
     - natsort >=8.0.0
     - polyleven
-    - typer >=0.16.0
+    - typer >=0.29.0
 
     - minimap2
     - samtools

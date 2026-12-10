@@ -501,6 +501,27 @@ def test_align_accepts_modbam_as_the_only_input() -> None:
     assert align_reads.call_count == 1
 
 
+def test_bp_size_options_pass_integer_lengths_to_configs() -> None:
+    cases = [
+        (["asm", "-a", "assembly.fa"], "--terminal-length", "25k", "terminal_length",
+         "telox.telox_asm.estimate_asm_length", 25_000),
+        (["length", "-b", "reads.bam", "-r", "ref.fa"], "--terminal-range", "1.5MB", "terminal_range",
+         "telox.telox_length.estimate_length", 1_500_000),
+        (["methyl", "--modbam", "mods.bam", "--telseq", "tel.fa"], "--subtel-extension", "20bp",
+         "subtel_extension", "telox.telox_methyl.find_methyl", 20),
+    ]
+    with TemporaryDirectory() as directory, patch("telox.cli.log_utils.init_logger"):
+        for args, option, value, field, target, expected in cases:
+            with patch(target) as analysis:
+                result = RUNNER.invoke(app, [*args, option, value, "--outdir", directory])
+                assert result.exit_code == 0, result.output or repr(result.exception)
+                assert getattr(analysis.call_args.kwargs["config"], field) == expected
+
+    invalid = RUNNER.invoke(app, ["asm", "-a", "assembly.fa", "--terminal-length", "1..2k"])
+    assert invalid.exit_code == 2
+    assert "Invalid size format" in invalid.output
+
+
 def test_presets_are_strict_in_cli_and_module_apis() -> None:
     invalid = RUNNER.invoke(
         app,

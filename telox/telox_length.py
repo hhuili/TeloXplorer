@@ -364,6 +364,12 @@ def write_tel_length(tel_record_data, output, chrom_map=None, use_pq_arms=False)
                 rec.ref_end
             ])
 
+def write_telseq_record(handle, read_id, chrom, arm, start, end, strand, sequence, chrom_map, use_pq_arms):
+    base_chrom, phase = chromosome_fields(chrom, chrom_map)
+    arm = display_arm(arm, use_pq_arms)
+    handle.write(f">{read_id}|{base_chrom}|{phase}|{arm}|{len(sequence)}|{start}|{end}|{strand}\n{sequence}\n")
+
+
 def write_tel_seq(winning_telomeres, bloom_data, qual_data, min_tel_qual, output,chrom_map=None, use_pq_arms=False):
 
     filtered_count = 0
@@ -389,9 +395,8 @@ def write_tel_seq(winning_telomeres, bloom_data, qual_data, min_tel_qual, output
                 final_seq = tel_rec.tel_seq
 
             if final_seq:
-                base_chrom, chrom_phase = chromosome_fields(rec.chrom, chrom_map)
-                header = f">{rec.read_id}|{base_chrom}|{chrom_phase}|{display_arm(rec.tel_arm, use_pq_arms)}|{rec.tel_length}|{rec.tel_start}|{rec.tel_end}|{rec.strand}"
-                f_out.write(f"{header}\n{final_seq}\n")
+                write_telseq_record(f_out, rec.read_id, rec.chrom, rec.tel_arm, rec.tel_start,
+                                    rec.tel_end, rec.strand, final_seq, chrom_map, use_pq_arms)
 
     return filtered_count
 

@@ -202,7 +202,7 @@ Besides alignment-based telomere length estimation, TeloXplorer supports direct 
 
 ### 1. telox-asm
 
-`telox-asm` extracts terminal sequences from both ends of each assembled chromosome or contig. It applies the BLOOM smoothing and directional scoring procedures used by `telox-length`. Telomere length is measured from the assembly terminus to the inferred T-S boundary.
+`telox asm` extracts terminal sequences from both ends of each assembled chromosome or contig. It applies the BLOOM smoothing and directional scoring procedures used by `telox length`. For arms that pass QC, it measures from the assembly terminus to the inferred T-S boundary.
 
 ```bash
 telox asm --preset human --assembly chm13v2.0.fa --terminal-length 500k -o outdir -p chm13
@@ -210,6 +210,7 @@ telox asm --preset human --assembly chm13v2.0.fa --terminal-length 500k -o outdi
 
 - `--terminal-length` (preset): Sequence span extracted from each chromosome end; accepts suffixes such as `500k`.
 - `--masked-fasta`: Optional output FASTA with inferred telomeric regions masked with Ns.
+- `--tvr`: Profile the passed arms using the assembly TVR settings and write `<prefix>.passed_arm.TVR.{count,plot_data,haplotype}.tsv`. The default is `--no-tvr`.
 
 ### 2. telox-reads
 
